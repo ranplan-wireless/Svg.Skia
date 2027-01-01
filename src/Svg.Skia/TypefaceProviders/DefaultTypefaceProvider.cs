@@ -14,10 +14,12 @@ public sealed class DefaultTypefaceProvider : ITypefaceProvider
         if (fontFamilyNames is { } && fontFamilyNames.Length > 0)
         {
             var defaultName = SkiaSharp.SKTypeface.Default.FamilyName;
+            // Not the overload without a font style: it creates one that it does not keep alive.
+            using var skFontStyle = new SkiaSharp.SKFontStyle(fontWeight, fontWidth, fontStyle);
 
             foreach (var fontFamilyName in fontFamilyNames)
             {
-                skTypeface = SkiaSharp.SKTypeface.FromFamilyName(fontFamilyName, fontWeight, fontWidth, fontStyle);
+                skTypeface = SkiaSharp.SKTypeface.FromFamilyName(fontFamilyName, skFontStyle);
                 if (skTypeface is { })
                 {
                     if (!skTypeface.FamilyName.Equals(fontFamilyName, StringComparison.Ordinal)
