@@ -43,11 +43,13 @@ public sealed class FontManagerTypefaceProvider : ITypefaceProvider
         {
             var defaultName = SkiaSharp.SKTypeface.Default.FamilyName;
             var skFontManager = FontManager;
-            var skFontStyle = new SkiaSharp.SKFontStyle(fontWeight, fontWidth, fontStyle);
+            // SkiaSharp does not keep its arguments alive during a native call. Each "using" does: without it, the
+            // garbage collector can free the native object while the call still reads it (an access violation).
+            using var skFontStyle = new SkiaSharp.SKFontStyle(fontWeight, fontWidth, fontStyle);
 
             foreach (var fontFamilyName in fontFamilyNames)
             {
-                var skFontStyleSet = skFontManager.GetFontStyles(fontFamilyName);
+                using var skFontStyleSet = skFontManager.GetFontStyles(fontFamilyName);
                 if (skFontStyleSet.Count > 0)
                 {
                     skTypeface = skFontManager.MatchFamily(fontFamilyName, skFontStyle);
