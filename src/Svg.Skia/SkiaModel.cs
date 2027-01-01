@@ -200,7 +200,9 @@ public class SkiaModel
             }
         }
 
-        return SkiaSharp.SKTypeface.FromFamilyName(fontFamily, fontWeight, fontWidth, fontStyle);
+        // Not the overload without a font style: it creates one that it does not keep alive.
+        using var skFontStyle = new SkiaSharp.SKFontStyle(fontWeight, fontWidth, fontStyle);
+        return SkiaSharp.SKTypeface.FromFamilyName(fontFamily, skFontStyle);
     }
 
     public SkiaSharp.SKColor ToSKColor(SKColor color)

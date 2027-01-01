@@ -54,13 +54,16 @@ public class SkiaAssetLoader : Model.IAssetLoader
             var width = _skiaModel.ToSKFontStyleWidth(preferredTypeface.FontWidth);
             var slant = _skiaModel.ToSKFontStyleSlant(preferredTypeface.FontSlant);
 #endif
-            matchCharacter = codepoint => SkiaSharp.SKFontManager.Default.MatchCharacter(
-                preferredTypeface.FamilyName,
-                weight,
-                width,
-                slant,
-                null,
-                codepoint);
+            matchCharacter = codepoint =>
+            {
+                // Not the overload without a font style: it creates one that it does not keep alive.
+                using var skFontStyle = new SkiaSharp.SKFontStyle(weight, width, slant);
+                return SkiaSharp.SKFontManager.Default.MatchCharacter(
+                    preferredTypeface.FamilyName,
+                    skFontStyle,
+                    null,
+                    codepoint);
+            };
         }
         else
         {
