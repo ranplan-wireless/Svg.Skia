@@ -369,12 +369,15 @@ public class SkiaModel
                     return null;
                 }
 
-                return SkiaSharp.SKShader.CreatePicture(
-                    ToSKPicture(pictureShader.Src),
-                    SkiaSharp.SKShaderTileMode.Repeat,
-                    SkiaSharp.SKShaderTileMode.Repeat,
-                    ToSKMatrix(pictureShader.LocalMatrix),
-                    ToSKRect(pictureShader.Tile));
+                var skPicture = ToSKPicture(pictureShader.Src);
+                return KeepAlive(
+                    SkiaSharp.SKShader.CreatePicture(
+                        skPicture,
+                        SkiaSharp.SKShaderTileMode.Repeat,
+                        SkiaSharp.SKShaderTileMode.Repeat,
+                        ToSKMatrix(pictureShader.LocalMatrix),
+                        ToSKRect(pictureShader.Tile)),
+                    skPicture);
             }
             case PerlinNoiseFractalNoiseShader perlinNoiseFractalNoiseShader:
             {
@@ -471,24 +474,28 @@ public class SkiaModel
                     return null;
                 }
 
-                return arithmeticImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateArithmetic(
-                        arithmeticImageFilter.K1,
-                        arithmeticImageFilter.K2,
-                        arithmeticImageFilter.K3,
-                        arithmeticImageFilter.K4,
-                        arithmeticImageFilter.EforcePMColor,
-                        ToSKImageFilter(arithmeticImageFilter.Background),
-                        ToSKImageFilter(arithmeticImageFilter.Foreground),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateArithmetic(
-                        arithmeticImageFilter.K1,
-                        arithmeticImageFilter.K2,
-                        arithmeticImageFilter.K3,
-                        arithmeticImageFilter.K4,
-                        arithmeticImageFilter.EforcePMColor,
-                        ToSKImageFilter(arithmeticImageFilter.Background),
-                        ToSKImageFilter(arithmeticImageFilter.Foreground));
+                var background = ToSKImageFilter(arithmeticImageFilter.Background);
+                var foreground = ToSKImageFilter(arithmeticImageFilter.Foreground);
+                return KeepAlive(
+                    arithmeticImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateArithmetic(
+                            arithmeticImageFilter.K1,
+                            arithmeticImageFilter.K2,
+                            arithmeticImageFilter.K3,
+                            arithmeticImageFilter.K4,
+                            arithmeticImageFilter.EforcePMColor,
+                            background,
+                            foreground,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateArithmetic(
+                            arithmeticImageFilter.K1,
+                            arithmeticImageFilter.K2,
+                            arithmeticImageFilter.K3,
+                            arithmeticImageFilter.K4,
+                            arithmeticImageFilter.EforcePMColor,
+                            background,
+                            foreground),
+                    background, foreground);
             }
             case BlendModeImageFilter blendModeImageFilter:
             {
@@ -497,29 +504,36 @@ public class SkiaModel
                     return null;
                 }
 
-                return blendModeImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateBlendMode(
-                        ToSKBlendMode(blendModeImageFilter.Mode),
-                        ToSKImageFilter(blendModeImageFilter.Background),
-                        ToSKImageFilter(blendModeImageFilter.Foreground),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateBlendMode(
-                        ToSKBlendMode(blendModeImageFilter.Mode),
-                        ToSKImageFilter(blendModeImageFilter.Background),
-                        ToSKImageFilter(blendModeImageFilter.Foreground));
+                var background = ToSKImageFilter(blendModeImageFilter.Background);
+                var foreground = ToSKImageFilter(blendModeImageFilter.Foreground);
+                return KeepAlive(
+                    blendModeImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateBlendMode(
+                            ToSKBlendMode(blendModeImageFilter.Mode),
+                            background,
+                            foreground,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateBlendMode(
+                            ToSKBlendMode(blendModeImageFilter.Mode),
+                            background,
+                            foreground),
+                    background, foreground);
             }
             case BlurImageFilter blurImageFilter:
             {
-                return blurImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateBlur(
-                        blurImageFilter.SigmaX,
-                        blurImageFilter.SigmaY,
-                        ToSKImageFilter(blurImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateBlur(
-                        blurImageFilter.SigmaX,
-                        blurImageFilter.SigmaY,
-                        ToSKImageFilter(blurImageFilter.Input));
+                var input = ToSKImageFilter(blurImageFilter.Input);
+                return KeepAlive(
+                    blurImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateBlur(
+                            blurImageFilter.SigmaX,
+                            blurImageFilter.SigmaY,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateBlur(
+                            blurImageFilter.SigmaX,
+                            blurImageFilter.SigmaY,
+                            input),
+                    input);
             }
             case ColorFilterImageFilter colorFilterImageFilter:
             {
@@ -528,27 +542,34 @@ public class SkiaModel
                     return null;
                 }
 
-                return colorFilterImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateColorFilter(
-                        ToSKColorFilter(colorFilterImageFilter.ColorFilter),
-                        ToSKImageFilter(colorFilterImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateColorFilter(
-                        ToSKColorFilter(colorFilterImageFilter.ColorFilter),
-                        ToSKImageFilter(colorFilterImageFilter.Input));
+                var skColorFilter = ToSKColorFilter(colorFilterImageFilter.ColorFilter);
+                var input = ToSKImageFilter(colorFilterImageFilter.Input);
+                return KeepAlive(
+                    colorFilterImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateColorFilter(
+                            skColorFilter,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateColorFilter(
+                            skColorFilter,
+                            input),
+                    skColorFilter, input);
             }
             case DilateImageFilter dilateImageFilter:
             {
-                return dilateImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateDilate(
-                        dilateImageFilter.RadiusX,
-                        dilateImageFilter.RadiusY,
-                        ToSKImageFilter(dilateImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateDilate(
-                        dilateImageFilter.RadiusX,
-                        dilateImageFilter.RadiusY,
-                        ToSKImageFilter(dilateImageFilter.Input));
+                var input = ToSKImageFilter(dilateImageFilter.Input);
+                return KeepAlive(
+                    dilateImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateDilate(
+                            dilateImageFilter.RadiusX,
+                            dilateImageFilter.RadiusY,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateDilate(
+                            dilateImageFilter.RadiusX,
+                            dilateImageFilter.RadiusY,
+                            input),
+                    input);
             }
             case DisplacementMapEffectImageFilter displacementMapEffectImageFilter:
             {
@@ -557,69 +578,82 @@ public class SkiaModel
                     return null;
                 }
 
-                return displacementMapEffectImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateDisplacementMapEffect(
-                        ToSKColorChannel(displacementMapEffectImageFilter.XChannelSelector),
-                        ToSKColorChannel(displacementMapEffectImageFilter.YChannelSelector),
-                        displacementMapEffectImageFilter.Scale,
-                        ToSKImageFilter(displacementMapEffectImageFilter.Displacement),
-                        ToSKImageFilter(displacementMapEffectImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateDisplacementMapEffect(
-                        ToSKColorChannel(displacementMapEffectImageFilter.XChannelSelector),
-                        ToSKColorChannel(displacementMapEffectImageFilter.YChannelSelector),
-                        displacementMapEffectImageFilter.Scale,
-                        ToSKImageFilter(displacementMapEffectImageFilter.Displacement),
-                        ToSKImageFilter(displacementMapEffectImageFilter.Input));
+                var displacement = ToSKImageFilter(displacementMapEffectImageFilter.Displacement);
+                var input = ToSKImageFilter(displacementMapEffectImageFilter.Input);
+                return KeepAlive(
+                    displacementMapEffectImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateDisplacementMapEffect(
+                            ToSKColorChannel(displacementMapEffectImageFilter.XChannelSelector),
+                            ToSKColorChannel(displacementMapEffectImageFilter.YChannelSelector),
+                            displacementMapEffectImageFilter.Scale,
+                            displacement,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateDisplacementMapEffect(
+                            ToSKColorChannel(displacementMapEffectImageFilter.XChannelSelector),
+                            ToSKColorChannel(displacementMapEffectImageFilter.YChannelSelector),
+                            displacementMapEffectImageFilter.Scale,
+                            displacement,
+                            input),
+                    displacement, input);
             }
             case DistantLitDiffuseImageFilter distantLitDiffuseImageFilter:
             {
-                return distantLitDiffuseImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateDistantLitDiffuse(
-                        ToSKPoint3(distantLitDiffuseImageFilter.Direction),
-                        ToSKColor(distantLitDiffuseImageFilter.LightColor),
-                        distantLitDiffuseImageFilter.SurfaceScale,
-                        distantLitDiffuseImageFilter.Kd,
-                        ToSKImageFilter(distantLitDiffuseImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateDistantLitDiffuse(
-                        ToSKPoint3(distantLitDiffuseImageFilter.Direction),
-                        ToSKColor(distantLitDiffuseImageFilter.LightColor),
-                        distantLitDiffuseImageFilter.SurfaceScale,
-                        distantLitDiffuseImageFilter.Kd,
-                        ToSKImageFilter(distantLitDiffuseImageFilter.Input));
+                var input = ToSKImageFilter(distantLitDiffuseImageFilter.Input);
+                return KeepAlive(
+                    distantLitDiffuseImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateDistantLitDiffuse(
+                            ToSKPoint3(distantLitDiffuseImageFilter.Direction),
+                            ToSKColor(distantLitDiffuseImageFilter.LightColor),
+                            distantLitDiffuseImageFilter.SurfaceScale,
+                            distantLitDiffuseImageFilter.Kd,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateDistantLitDiffuse(
+                            ToSKPoint3(distantLitDiffuseImageFilter.Direction),
+                            ToSKColor(distantLitDiffuseImageFilter.LightColor),
+                            distantLitDiffuseImageFilter.SurfaceScale,
+                            distantLitDiffuseImageFilter.Kd,
+                            input),
+                    input);
             }
             case DistantLitSpecularImageFilter distantLitSpecularImageFilter:
             {
-                return distantLitSpecularImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateDistantLitSpecular(
-                        ToSKPoint3(distantLitSpecularImageFilter.Direction),
-                        ToSKColor(distantLitSpecularImageFilter.LightColor),
-                        distantLitSpecularImageFilter.SurfaceScale,
-                        distantLitSpecularImageFilter.Ks,
-                        distantLitSpecularImageFilter.Shininess,
-                        ToSKImageFilter(distantLitSpecularImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateDistantLitSpecular(
-                        ToSKPoint3(distantLitSpecularImageFilter.Direction),
-                        ToSKColor(distantLitSpecularImageFilter.LightColor),
-                        distantLitSpecularImageFilter.SurfaceScale,
-                        distantLitSpecularImageFilter.Ks,
-                        distantLitSpecularImageFilter.Shininess,
-                        ToSKImageFilter(distantLitSpecularImageFilter.Input));
+                var input = ToSKImageFilter(distantLitSpecularImageFilter.Input);
+                return KeepAlive(
+                    distantLitSpecularImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateDistantLitSpecular(
+                            ToSKPoint3(distantLitSpecularImageFilter.Direction),
+                            ToSKColor(distantLitSpecularImageFilter.LightColor),
+                            distantLitSpecularImageFilter.SurfaceScale,
+                            distantLitSpecularImageFilter.Ks,
+                            distantLitSpecularImageFilter.Shininess,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateDistantLitSpecular(
+                            ToSKPoint3(distantLitSpecularImageFilter.Direction),
+                            ToSKColor(distantLitSpecularImageFilter.LightColor),
+                            distantLitSpecularImageFilter.SurfaceScale,
+                            distantLitSpecularImageFilter.Ks,
+                            distantLitSpecularImageFilter.Shininess,
+                            input),
+                    input);
             }
             case ErodeImageFilter erodeImageFilter:
             {
-                return erodeImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateErode(
-                        erodeImageFilter.RadiusX,
-                        erodeImageFilter.RadiusY,
-                        ToSKImageFilter(erodeImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateErode(
-                        erodeImageFilter.RadiusX,
-                        erodeImageFilter.RadiusY,
-                        ToSKImageFilter(erodeImageFilter.Input));
+                var input = ToSKImageFilter(erodeImageFilter.Input);
+                return KeepAlive(
+                    erodeImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateErode(
+                            erodeImageFilter.RadiusX,
+                            erodeImageFilter.RadiusY,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateErode(
+                            erodeImageFilter.RadiusX,
+                            erodeImageFilter.RadiusY,
+                            input),
+                    input);
             }
             case ImageImageFilter imageImageFilter:
             {
@@ -628,11 +662,14 @@ public class SkiaModel
                     return null;
                 }
 
-                return SkiaSharp.SKImageFilter.CreateImage(
-                    ToSKImage(imageImageFilter.Image),
-                    ToSKRect(imageImageFilter.Src),
-                    ToSKRect(imageImageFilter.Dst),
-                    new SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.Linear));
+                var skImage = ToSKImage(imageImageFilter.Image);
+                return KeepAlive(
+                    SkiaSharp.SKImageFilter.CreateImage(
+                        skImage,
+                        ToSKRect(imageImageFilter.Src),
+                        ToSKRect(imageImageFilter.Dst),
+                        new SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.Linear)),
+                    skImage);
             }
             case MatrixConvolutionImageFilter matrixConvolutionImageFilter:
             {
@@ -641,26 +678,29 @@ public class SkiaModel
                     return null;
                 }
 
-                return matrixConvolutionImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateMatrixConvolution(
-                        ToSKSizeI(matrixConvolutionImageFilter.KernelSize),
-                        matrixConvolutionImageFilter.Kernel,
-                        matrixConvolutionImageFilter.Gain,
-                        matrixConvolutionImageFilter.Bias,
-                        ToSKPointI(matrixConvolutionImageFilter.KernelOffset),
-                        ToSKShaderTileMode(matrixConvolutionImageFilter.TileMode),
-                        matrixConvolutionImageFilter.ConvolveAlpha,
-                        ToSKImageFilter(matrixConvolutionImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateMatrixConvolution(
-                        ToSKSizeI(matrixConvolutionImageFilter.KernelSize),
-                        matrixConvolutionImageFilter.Kernel,
-                        matrixConvolutionImageFilter.Gain,
-                        matrixConvolutionImageFilter.Bias,
-                        ToSKPointI(matrixConvolutionImageFilter.KernelOffset),
-                        ToSKShaderTileMode(matrixConvolutionImageFilter.TileMode),
-                        matrixConvolutionImageFilter.ConvolveAlpha,
-                        ToSKImageFilter(matrixConvolutionImageFilter.Input));
+                var input = ToSKImageFilter(matrixConvolutionImageFilter.Input);
+                return KeepAlive(
+                    matrixConvolutionImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateMatrixConvolution(
+                            ToSKSizeI(matrixConvolutionImageFilter.KernelSize),
+                            matrixConvolutionImageFilter.Kernel,
+                            matrixConvolutionImageFilter.Gain,
+                            matrixConvolutionImageFilter.Bias,
+                            ToSKPointI(matrixConvolutionImageFilter.KernelOffset),
+                            ToSKShaderTileMode(matrixConvolutionImageFilter.TileMode),
+                            matrixConvolutionImageFilter.ConvolveAlpha,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateMatrixConvolution(
+                            ToSKSizeI(matrixConvolutionImageFilter.KernelSize),
+                            matrixConvolutionImageFilter.Kernel,
+                            matrixConvolutionImageFilter.Gain,
+                            matrixConvolutionImageFilter.Bias,
+                            ToSKPointI(matrixConvolutionImageFilter.KernelOffset),
+                            ToSKShaderTileMode(matrixConvolutionImageFilter.TileMode),
+                            matrixConvolutionImageFilter.ConvolveAlpha,
+                            input),
+                    input);
             }
             case MergeImageFilter mergeImageFilter:
             {
@@ -669,25 +709,31 @@ public class SkiaModel
                     return null;
                 }
 
-                return mergeImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateMerge(
-                        ToSKImageFilters(mergeImageFilter.Filters),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateMerge(
-                        ToSKImageFilters(mergeImageFilter.Filters));
+                var skImageFilters = ToSKImageFilters(mergeImageFilter.Filters);
+                return KeepAlive(
+                    mergeImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateMerge(
+                            skImageFilters,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateMerge(
+                            skImageFilters),
+                    skImageFilters);
             }
             case OffsetImageFilter offsetImageFilter:
             {
-                return offsetImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateOffset(
-                        offsetImageFilter.Dx,
-                        offsetImageFilter.Dy,
-                        ToSKImageFilter(offsetImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateOffset(
-                        offsetImageFilter.Dx,
-                        offsetImageFilter.Dy,
-                        ToSKImageFilter(offsetImageFilter.Input));
+                var input = ToSKImageFilter(offsetImageFilter.Input);
+                return KeepAlive(
+                    offsetImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateOffset(
+                            offsetImageFilter.Dx,
+                            offsetImageFilter.Dy,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateOffset(
+                            offsetImageFilter.Dx,
+                            offsetImageFilter.Dy,
+                            input),
+                    input);
             }
             case PaintImageFilter paintImageFilter:
             {
@@ -698,12 +744,14 @@ public class SkiaModel
 
                 var skPaint = ToSKPaint(paintImageFilter.Paint);
                 var skShader = skPaint.Shader ?? SkiaSharp.SKShader.CreateColor(skPaint.Color);
-                return paintImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateShader(
-                        skShader,
-                        false,
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateShader(skShader);
+                return KeepAlive(
+                    paintImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateShader(
+                            skShader,
+                            false,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateShader(skShader),
+                    skShader);
             }
             case PictureImageFilter pictureImageFilter:
             {
@@ -712,100 +760,118 @@ public class SkiaModel
                     return null;
                 }
 
-                return SkiaSharp.SKImageFilter.CreatePicture(
-                    ToSKPicture(pictureImageFilter.Picture),
-                    ToSKRect(pictureImageFilter.Picture.CullRect));
+                var skPicture = ToSKPicture(pictureImageFilter.Picture);
+                return KeepAlive(
+                    SkiaSharp.SKImageFilter.CreatePicture(
+                        skPicture,
+                        ToSKRect(pictureImageFilter.Picture.CullRect)),
+                    skPicture);
             }
             case PointLitDiffuseImageFilter pointLitDiffuseImageFilter:
             {
-                return pointLitDiffuseImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreatePointLitDiffuse(
-                        ToSKPoint3(pointLitDiffuseImageFilter.Location),
-                        ToSKColor(pointLitDiffuseImageFilter.LightColor),
-                        pointLitDiffuseImageFilter.SurfaceScale,
-                        pointLitDiffuseImageFilter.Kd,
-                        ToSKImageFilter(pointLitDiffuseImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreatePointLitDiffuse(
-                        ToSKPoint3(pointLitDiffuseImageFilter.Location),
-                        ToSKColor(pointLitDiffuseImageFilter.LightColor),
-                        pointLitDiffuseImageFilter.SurfaceScale,
-                        pointLitDiffuseImageFilter.Kd,
-                        ToSKImageFilter(pointLitDiffuseImageFilter.Input));
+                var input = ToSKImageFilter(pointLitDiffuseImageFilter.Input);
+                return KeepAlive(
+                    pointLitDiffuseImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreatePointLitDiffuse(
+                            ToSKPoint3(pointLitDiffuseImageFilter.Location),
+                            ToSKColor(pointLitDiffuseImageFilter.LightColor),
+                            pointLitDiffuseImageFilter.SurfaceScale,
+                            pointLitDiffuseImageFilter.Kd,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreatePointLitDiffuse(
+                            ToSKPoint3(pointLitDiffuseImageFilter.Location),
+                            ToSKColor(pointLitDiffuseImageFilter.LightColor),
+                            pointLitDiffuseImageFilter.SurfaceScale,
+                            pointLitDiffuseImageFilter.Kd,
+                            input),
+                    input);
             }
             case PointLitSpecularImageFilter pointLitSpecularImageFilter:
             {
-                return pointLitSpecularImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreatePointLitSpecular(
-                        ToSKPoint3(pointLitSpecularImageFilter.Location),
-                        ToSKColor(pointLitSpecularImageFilter.LightColor),
-                        pointLitSpecularImageFilter.SurfaceScale,
-                        pointLitSpecularImageFilter.Ks,
-                        pointLitSpecularImageFilter.Shininess,
-                        ToSKImageFilter(pointLitSpecularImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreatePointLitSpecular(
-                        ToSKPoint3(pointLitSpecularImageFilter.Location),
-                        ToSKColor(pointLitSpecularImageFilter.LightColor),
-                        pointLitSpecularImageFilter.SurfaceScale,
-                        pointLitSpecularImageFilter.Ks,
-                        pointLitSpecularImageFilter.Shininess,
-                        ToSKImageFilter(pointLitSpecularImageFilter.Input));
+                var input = ToSKImageFilter(pointLitSpecularImageFilter.Input);
+                return KeepAlive(
+                    pointLitSpecularImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreatePointLitSpecular(
+                            ToSKPoint3(pointLitSpecularImageFilter.Location),
+                            ToSKColor(pointLitSpecularImageFilter.LightColor),
+                            pointLitSpecularImageFilter.SurfaceScale,
+                            pointLitSpecularImageFilter.Ks,
+                            pointLitSpecularImageFilter.Shininess,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreatePointLitSpecular(
+                            ToSKPoint3(pointLitSpecularImageFilter.Location),
+                            ToSKColor(pointLitSpecularImageFilter.LightColor),
+                            pointLitSpecularImageFilter.SurfaceScale,
+                            pointLitSpecularImageFilter.Ks,
+                            pointLitSpecularImageFilter.Shininess,
+                            input),
+                    input);
             }
             case SpotLitDiffuseImageFilter spotLitDiffuseImageFilter:
             {
-                return spotLitDiffuseImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateSpotLitDiffuse(
-                        ToSKPoint3(spotLitDiffuseImageFilter.Location),
-                        ToSKPoint3(spotLitDiffuseImageFilter.Target),
-                        spotLitDiffuseImageFilter.SpecularExponent,
-                        spotLitDiffuseImageFilter.CutoffAngle,
-                        ToSKColor(spotLitDiffuseImageFilter.LightColor),
-                        spotLitDiffuseImageFilter.SurfaceScale,
-                        spotLitDiffuseImageFilter.Kd,
-                        ToSKImageFilter(spotLitDiffuseImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateSpotLitDiffuse(
-                        ToSKPoint3(spotLitDiffuseImageFilter.Location),
-                        ToSKPoint3(spotLitDiffuseImageFilter.Target),
-                        spotLitDiffuseImageFilter.SpecularExponent,
-                        spotLitDiffuseImageFilter.CutoffAngle,
-                        ToSKColor(spotLitDiffuseImageFilter.LightColor),
-                        spotLitDiffuseImageFilter.SurfaceScale,
-                        spotLitDiffuseImageFilter.Kd,
-                        ToSKImageFilter(spotLitDiffuseImageFilter.Input));
+                var input = ToSKImageFilter(spotLitDiffuseImageFilter.Input);
+                return KeepAlive(
+                    spotLitDiffuseImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateSpotLitDiffuse(
+                            ToSKPoint3(spotLitDiffuseImageFilter.Location),
+                            ToSKPoint3(spotLitDiffuseImageFilter.Target),
+                            spotLitDiffuseImageFilter.SpecularExponent,
+                            spotLitDiffuseImageFilter.CutoffAngle,
+                            ToSKColor(spotLitDiffuseImageFilter.LightColor),
+                            spotLitDiffuseImageFilter.SurfaceScale,
+                            spotLitDiffuseImageFilter.Kd,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateSpotLitDiffuse(
+                            ToSKPoint3(spotLitDiffuseImageFilter.Location),
+                            ToSKPoint3(spotLitDiffuseImageFilter.Target),
+                            spotLitDiffuseImageFilter.SpecularExponent,
+                            spotLitDiffuseImageFilter.CutoffAngle,
+                            ToSKColor(spotLitDiffuseImageFilter.LightColor),
+                            spotLitDiffuseImageFilter.SurfaceScale,
+                            spotLitDiffuseImageFilter.Kd,
+                            input),
+                    input);
             }
             case SpotLitSpecularImageFilter spotLitSpecularImageFilter:
             {
-                return spotLitSpecularImageFilter.Clip is { } clip
-                    ? SkiaSharp.SKImageFilter.CreateSpotLitSpecular(
-                        ToSKPoint3(spotLitSpecularImageFilter.Location),
-                        ToSKPoint3(spotLitSpecularImageFilter.Target),
-                        spotLitSpecularImageFilter.SpecularExponent,
-                        spotLitSpecularImageFilter.CutoffAngle,
-                        ToSKColor(spotLitSpecularImageFilter.LightColor),
-                        spotLitSpecularImageFilter.SurfaceScale,
-                        spotLitSpecularImageFilter.Ks,
-                        spotLitSpecularImageFilter.SpecularExponent,
-                        ToSKImageFilter(spotLitSpecularImageFilter.Input),
-                        ToSKRect(clip.Rect))
-                    : SkiaSharp.SKImageFilter.CreateSpotLitSpecular(
-                        ToSKPoint3(spotLitSpecularImageFilter.Location),
-                        ToSKPoint3(spotLitSpecularImageFilter.Target),
-                        spotLitSpecularImageFilter.SpecularExponent,
-                        spotLitSpecularImageFilter.CutoffAngle,
-                        ToSKColor(spotLitSpecularImageFilter.LightColor),
-                        spotLitSpecularImageFilter.SurfaceScale,
-                        spotLitSpecularImageFilter.Ks,
-                        spotLitSpecularImageFilter.SpecularExponent,
-                        ToSKImageFilter(spotLitSpecularImageFilter.Input));
+                var input = ToSKImageFilter(spotLitSpecularImageFilter.Input);
+                return KeepAlive(
+                    spotLitSpecularImageFilter.Clip is { } clip
+                        ? SkiaSharp.SKImageFilter.CreateSpotLitSpecular(
+                            ToSKPoint3(spotLitSpecularImageFilter.Location),
+                            ToSKPoint3(spotLitSpecularImageFilter.Target),
+                            spotLitSpecularImageFilter.SpecularExponent,
+                            spotLitSpecularImageFilter.CutoffAngle,
+                            ToSKColor(spotLitSpecularImageFilter.LightColor),
+                            spotLitSpecularImageFilter.SurfaceScale,
+                            spotLitSpecularImageFilter.Ks,
+                            spotLitSpecularImageFilter.SpecularExponent,
+                            input,
+                            ToSKRect(clip.Rect))
+                        : SkiaSharp.SKImageFilter.CreateSpotLitSpecular(
+                            ToSKPoint3(spotLitSpecularImageFilter.Location),
+                            ToSKPoint3(spotLitSpecularImageFilter.Target),
+                            spotLitSpecularImageFilter.SpecularExponent,
+                            spotLitSpecularImageFilter.CutoffAngle,
+                            ToSKColor(spotLitSpecularImageFilter.LightColor),
+                            spotLitSpecularImageFilter.SurfaceScale,
+                            spotLitSpecularImageFilter.Ks,
+                            spotLitSpecularImageFilter.SpecularExponent,
+                            input),
+                    input);
             }
             case TileImageFilter tileImageFilter:
             {
-                return SkiaSharp.SKImageFilter.CreateTile(
-                    ToSKRect(tileImageFilter.Src),
-                    ToSKRect(tileImageFilter.Dst),
-                    ToSKImageFilter(tileImageFilter.Input));
+                var input = ToSKImageFilter(tileImageFilter.Input);
+                return KeepAlive(
+                    SkiaSharp.SKImageFilter.CreateTile(
+                        ToSKRect(tileImageFilter.Src),
+                        ToSKRect(tileImageFilter.Dst),
+                        input),
+                    input);
             }
             default:
             {
@@ -925,7 +991,7 @@ public class SkiaModel
         var blendMode = ToSKBlendMode(paint.BlendMode);
         var filterQuality = ToSKFilterQuality(paint.FilterQuality);
 
-        return new SkiaSharp.SKPaint
+        var skPaint = new SkiaSharp.SKPaint
         {
             Style = style,
             IsAntialias = paint.IsAntialias,
@@ -947,6 +1013,14 @@ public class SkiaModel
             BlendMode = blendMode,
             FilterQuality = filterQuality
         };
+
+        GC.KeepAlive(typeface);
+        GC.KeepAlive(shader);
+        GC.KeepAlive(colorFilter);
+        GC.KeepAlive(imageFilter);
+        GC.KeepAlive(pathEffect);
+
+        return skPaint;
     }
 
     public SkiaSharp.SKClipOperation ToSKClipOperation(SKClipOperation clipOperation)
@@ -1123,7 +1197,7 @@ public class SkiaModel
 
             var skPath = ToSKPath(clip.Path);
             var skPathClip = ToSKPath(clip.Clip);
-            if (skPathClip is { }) skPath = skPath.Op(skPathClip, SkiaSharp.SKPathOp.Intersect);
+            if (skPathClip is { }) skPath = Op(skPath, skPathClip, SkiaSharp.SKPathOp.Intersect);
 
             if (clip.Transform is { })
             {
@@ -1137,7 +1211,7 @@ public class SkiaModel
             }
             else
             {
-                var result = skPathResult.Op(skPath, SkiaSharp.SKPathOp.Union);
+                var result = Op(skPathResult, skPath, SkiaSharp.SKPathOp.Union);
                 skPathResult = result;
             }
         }
@@ -1147,7 +1221,7 @@ public class SkiaModel
             if (clipPath.Clip?.Clips is { })
             {
                 var skPathClip = ToSKPath(clipPath.Clip);
-                if (skPathClip is { }) skPathResult = skPathResult.Op(skPathClip, SkiaSharp.SKPathOp.Intersect);
+                if (skPathClip is { }) skPathResult = Op(skPathResult, skPathClip, SkiaSharp.SKPathOp.Intersect);
             }
 
             if (clipPath.Transform is { })
@@ -1176,6 +1250,25 @@ public class SkiaModel
         return skPictureRecorder.EndRecording();
     }
 
+    /// <summary>
+    /// Returns <paramref name="result"/>, and keeps the arguments of the SkiaSharp call that made it alive until then.
+    /// SkiaSharp passes only the native handle of an argument and does not keep the argument itself alive. Without this,
+    /// the garbage collector can free a temporary argument while the native call still reads it, which ends the process
+    /// with an access violation. The same holds for each GC.KeepAlive in this class.
+    /// </summary>
+    private static T KeepAlive<T>(T result, object? argument1, object? argument2 = null, object? argument3 = null)
+    {
+        GC.KeepAlive(argument1);
+        GC.KeepAlive(argument2);
+        GC.KeepAlive(argument3);
+        return result;
+    }
+
+    private static SkiaSharp.SKPath Op(SkiaSharp.SKPath path, SkiaSharp.SKPath other, SkiaSharp.SKPathOp operation)
+    {
+        return KeepAlive(path.Op(other, operation), path, other);
+    }
+
     public void Draw(CanvasCommand canvasCommand, SkiaSharp.SKCanvas skCanvas, HairlineMode hairlineMode = HairlineMode.None)
     {
         switch (canvasCommand)
@@ -1188,6 +1281,7 @@ public class SkiaModel
                     var operation = ToSKClipOperation(clipPathCanvasCommand.Operation);
                     var antialias = clipPathCanvasCommand.Antialias;
                     skCanvas.ClipPath(path, operation, antialias);
+                    GC.KeepAlive(path);
                 }
                 break;
             }
@@ -1221,6 +1315,7 @@ public class SkiaModel
                 {
                     var paint = ToSKPaint(saveLayerCanvasCommand.Paint);
                     skCanvas.SaveLayer(paint);
+                    GC.KeepAlive(paint);
                 }
                 else
                 {
@@ -1237,6 +1332,8 @@ public class SkiaModel
                     var dest = ToSKRect(drawImageCanvasCommand.Dest);
                     var paint = ToSKPaint(drawImageCanvasCommand.Paint);
                     skCanvas.DrawImage(image, source, dest, paint);
+                    GC.KeepAlive(image);
+                    GC.KeepAlive(paint);
                 }
                 break;
             }
@@ -1251,6 +1348,8 @@ public class SkiaModel
                         ApplyHairlineForThinStrokes(skCanvas, paint, hairlineMode);
 
                     skCanvas.DrawPath(path, paint);
+                    GC.KeepAlive(path);
+                    GC.KeepAlive(paint);
                 }
                 break;
             }
@@ -1264,6 +1363,9 @@ public class SkiaModel
                     var font = paint?.ToFont();
                     var textBlob = SkiaSharp.SKTextBlob.CreatePositioned(text, font, points);
                     skCanvas.DrawText(textBlob, 0, 0, paint);
+                    GC.KeepAlive(font);
+                    GC.KeepAlive(textBlob);
+                    GC.KeepAlive(paint);
                 }
                 break;
             }
@@ -1276,6 +1378,7 @@ public class SkiaModel
                     var y = drawTextCanvasCommand.Y;
                     var paint = ToSKPaint(drawTextCanvasCommand.Paint);
                     skCanvas.DrawText(text, x, y, paint);
+                    GC.KeepAlive(paint);
                 }
                 break;
             }
@@ -1289,6 +1392,8 @@ public class SkiaModel
                     var vOffset = drawTextOnPathCanvasCommand.VOffset;
                     var paint = ToSKPaint(drawTextOnPathCanvasCommand.Paint);
                     skCanvas.DrawTextOnPath(text, path, hOffset, vOffset, paint);
+                    GC.KeepAlive(path);
+                    GC.KeepAlive(paint);
                 }
                 break;
             }

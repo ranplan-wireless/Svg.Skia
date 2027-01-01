@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 
 namespace Svg.Skia;
 
@@ -120,6 +121,9 @@ public class SkiaAssetLoader : Model.IAssetLoader
                 currentTypefaceStartIndex = i;
                 runningPaint.Typeface = typeface;
             }
+
+            // The paint's setter does not keep the typeface alive during its native call.
+            GC.KeepAlive(typeface);
 
             if (char.IsHighSurrogate(text[i]))
             {
